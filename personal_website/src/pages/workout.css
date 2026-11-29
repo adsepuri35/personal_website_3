@@ -1,0 +1,384 @@
+.name-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 160ms ease;
+}
+
+.name-link:hover,
+.name-link:focus-visible,
+.workout-back {
+    color: #cbb87d;
+}
+
+.workout-page {
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 28px 17px;
+    background: radial-gradient(ellipse at 50% 30%, #272520, #171819 60%, #121314);
+}
+
+.workout-layout {
+    width: min(100%, 430px);
+    position: relative;
+}
+
+.workout-tracker-page {
+    display: block;
+    padding: 24px clamp(17px, 5vw, 64px);
+}
+
+.workout-tracker-layout {
+    width: 100%;
+    max-width: 1120px;
+    margin-inline: auto;
+}
+
+.workout-content {
+    margin-top: 20px;
+}
+
+.workout-tabs {
+    display: flex;
+    gap: 20px;
+    border-bottom: 1px solid #454034;
+}
+
+.workout-tabs button {
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: #cdcdca;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.workout-tabs button:hover,
+.workout-tabs button[aria-selected="true"] {
+    color: #cbb87d;
+}
+
+.workout-tabs button[aria-selected="true"] {
+    border-bottom-color: #cbb87d;
+}
+
+.workout-tab-panel {
+    min-height: 100px;
+    padding: 12px 0;
+}
+
+.workout-date-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+}
+
+.workout-date-nav time {
+    max-width: 250px;
+    padding-inline: 8px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1.15rem;
+}
+
+.workout-date-nav button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border: 1px solid #454034;
+    border-radius: 6px;
+    background: #212223;
+    color: #cbb87d;
+    cursor: pointer;
+}
+
+.workout-date-nav button:hover {
+    background: #332f25;
+}
+
+.workout-calendar {
+    position: relative;
+}
+
+.workout-date-field {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    color-scheme: dark;
+}
+
+.workout-date-field-anchor {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.exercise-log {
+    margin-top: 20px;
+}
+
+.exercise-primary,
+.exercise-secondary {
+    min-height: 40px;
+    width: fit-content;
+    padding: 7px 13px;
+    border: 1px solid #605746;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.exercise-primary {
+    background: #cbb87d;
+    color: #171819;
+}
+
+.exercise-secondary {
+    background: #212223;
+    color: #edda9e;
+}
+
+.exercise-primary:hover {
+    background: #dccb96;
+}
+
+.exercise-secondary:hover {
+    background: #332f25;
+}
+
+.exercise-log button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.exercise-form {
+    display: grid;
+    gap: 12px;
+    position: relative;
+    max-width: 620px;
+    margin-top: 14px;
+    padding: 18px 16px 16px;
+    border: 1px solid #454034;
+    border-radius: 8px;
+    background: #212223;
+}
+
+.exercise-close {
+    position: absolute;
+    top: 9px;
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 34px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #cbb87d;
+    cursor: pointer;
+}
+
+.exercise-close:hover {
+    background: #332f25;
+}
+
+.exercise-form label {
+    display: grid;
+    gap: 5px;
+    line-height: 20px;
+}
+
+.exercise-form :is(input, select, textarea) {
+    min-width: 0;
+    min-height: 40px;
+    padding: 7px 10px;
+    border: 1px solid #605746;
+    border-radius: 6px;
+    background: #171819;
+    color: inherit;
+    color-scheme: dark;
+    font: inherit;
+}
+
+.exercise-measurements {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+}
+
+.exercise-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.exercise-list {
+    display: grid;
+    gap: 10px;
+    padding: 0;
+    list-style: none;
+}
+
+.exercise-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid #454034;
+    border-radius: 8px;
+    background: #212223;
+}
+
+.exercise-entry-details {
+    overflow-wrap: anywhere;
+}
+
+.exercise-entry-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+}
+
+.exercise-icon-button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 40px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #cbb87d;
+    cursor: pointer;
+}
+
+.exercise-icon-button:hover {
+    background: #332f25;
+}
+
+.exercise-list .exercise-form {
+    grid-column: 1 / -1;
+    margin-top: 0;
+}
+
+.exercise-list h2,
+.exercise-form h2 {
+    margin: 0;
+    font-size: 1.12rem;
+}
+
+.exercise-form h2 {
+    padding-right: 36px;
+    line-height: 20px;
+}
+
+.exercise-list p,
+.exercise-form p {
+    margin: 3px 0;
+}
+
+.exercise-log .exercise-error {
+    color: #ffb7a4;
+}
+
+.workout-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-underline-offset: 4px;
+}
+
+.workout-back-arrow {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    height: 44px;
+    padding-inline: 12px;
+    text-decoration: none;
+}
+
+.workout-card {
+    padding: clamp(22px, 7vw, 34px);
+    border: 1px solid #454034;
+    border-radius: 12px;
+    background: #212223;
+    box-shadow: 0 18px 48px #0005;
+}
+
+.workout-lock {
+    width: 18px;
+    height: 18px;
+    color: #cbb87d;
+}
+
+.workout-content h1 {
+    margin: 12px 0 20px;
+    font-family: 'Gugi', 'Poppins', sans-serif;
+    font-size: clamp(1.5rem, 6vw, 2rem);
+    font-weight: 400;
+}
+
+.workout-content p {
+    color: #cdcdca;
+}
+
+.workout-form {
+    display: grid;
+    gap: 10px;
+}
+
+.workout-form label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.workout-form input,
+.workout-form button {
+    min-height: 44px;
+    border: 1px solid #605746;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font: inherit;
+}
+
+.workout-form input {
+    background: #171819;
+    color: white;
+}
+
+.workout-form button {
+    margin-top: 4px;
+    background: #cbb87d;
+    color: #171819;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.workout-form button:hover {
+    background: #dccb96;
+}
+
+.workout-page :focus-visible,
+.name-link:focus-visible {
+    outline: 2px solid #cbb87d;
+    outline-offset: 4px;
+}
+
+.workout-form .workout-error {
+    margin: 0;
+    color: #ffb7a4;
+}

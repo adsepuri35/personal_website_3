@@ -5,7 +5,11 @@ import '../styles/App.css';
 const Title = () => {
     return (
         <div className="title-container">
-            <div className='name'>Advait Sepuri</div>
+            {import.meta.env.DEV ? (
+                <a className="name name-link" href="#workout-access">Advait Sepuri</a>
+            ) : (
+                <div className="name">Advait Sepuri</div>
+            )}
             <div className="icons">
                 <a href="https://www.linkedin.com/in/advait-sepuri/" target="_blank" rel="noopener noreferrer">
                     <FaLinkedin />
