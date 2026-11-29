@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { FaArrowLeft, FaCalendarAlt, FaChevronLeft, FaChevronRight, FaLock } from 'react-icons/fa'
+import { FaArrowLeft, FaCalendarAlt, FaChevronLeft, FaChevronRight, FaLock, FaSignOutAlt } from 'react-icons/fa'
 import ExerciseLog from './exercise-log.jsx'
 import WorkoutAnalytics from './workout-analytics.jsx'
 import { workoutRequest } from '../workout-request.js'
@@ -203,8 +203,8 @@ export default function Workout({ showTracker }) {
               <div className="workout-title-row">
                 <h1 id="workout-title">Hyperoptimize</h1>
                 {authorized && (
-                  <button className="exercise-secondary" type="button" onClick={handleSignOut} disabled={pending}>
-                    Sign out
+                  <button className="workout-sign-out" type="button" aria-label="Sign out" title="Sign out" onClick={handleSignOut} disabled={pending}>
+                    <FaSignOutAlt aria-hidden="true" />
                   </button>
                 )}
               </div>

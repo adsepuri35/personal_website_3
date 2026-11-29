@@ -334,9 +334,32 @@
 .workout-title-row {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 0 12px;
+}
+
+.workout-sign-out {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid #605746;
+    border-radius: 6px;
+    background: #212223;
+    color: #edda9e;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.workout-sign-out:hover {
+    background: #332f25;
+}
+
+.workout-sign-out:disabled {
+    opacity: 0.6;
+    cursor: default;
 }
 
 .workout-content p {
