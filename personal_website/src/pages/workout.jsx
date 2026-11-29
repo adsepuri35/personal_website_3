@@ -168,7 +168,7 @@ export default function Workout({ showTracker }) {
         setError(result.error)
         return
       }
-      window.location.assign('/workouts')
+      window.location.assign('/hyperoptimize')
     } catch {
       setError('The tracker is unavailable.')
     } finally {
