@@ -5,7 +5,7 @@ const Title = () => {
     return (
         <div className="title-container">
             {import.meta.env.WORKOUT_ENABLED ? (
-                <a className="name name-link" href="#workout-access">Advait Sepuri</a>
+                <a className="name name-link" href="#gate">Advait Sepuri</a>
             ) : (
                 <div className="name">Advait Sepuri</div>
             )}

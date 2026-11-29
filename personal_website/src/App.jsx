@@ -7,10 +7,6 @@ function App() {
   const [route, setRoute] = useState(() => window.location.hash)
 
   useEffect(() => {
-    if (window.location.pathname === '/workouts') {
-      window.location.replace(`/hyperoptimize${window.location.search}${window.location.hash}`)
-      return
-    }
     const updateRoute = () => setRoute(window.location.hash)
     window.addEventListener('hashchange', updateRoute)
     return () => window.removeEventListener('hashchange', updateRoute)
@@ -18,7 +14,7 @@ function App() {
 
   if (import.meta.env.WORKOUT_ENABLED) {
     if (window.location.pathname === '/hyperoptimize') return <Workout showTracker />
-    if (route === '#workout-access') return <Workout showTracker={false} />
+    if (route === '#gate') return <Workout showTracker={false} />
   }
 
   return <Home />

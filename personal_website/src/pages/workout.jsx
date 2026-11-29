@@ -140,7 +140,7 @@ export default function Workout({ showTracker }) {
       .then(async (response) => {
         if (controller.signal.aborted) return
         if (response.status === 401) {
-          window.location.replace('/#workout-access')
+          window.location.replace('/#gate')
         } else if (response.ok) {
           setAuthorized(true)
         } else {
@@ -181,7 +181,7 @@ export default function Workout({ showTracker }) {
     setError('')
     try {
       await workoutRequest('/lock', { method: 'POST' })
-      window.location.assign('/#workout-access')
+      window.location.assign('/#gate')
     } catch {
       setError('Could not sign out. Please try again.')
     } finally {

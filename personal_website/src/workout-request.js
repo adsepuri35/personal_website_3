@@ -5,7 +5,7 @@ export async function workoutRequest(path, { method = 'GET', body, signal } = {}
     ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   })
   if (response.status === 401) {
-    window.location.replace('/#workout-access')
+    window.location.replace('/#gate')
     throw new Error('Unlock the tracker first.')
   }
   const result = await response.json()

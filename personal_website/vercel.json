@@ -1,8 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "redirects": [
-    { "source": "/workouts", "destination": "/hyperoptimize", "permanent": true }
-  ],
   "rewrites": [
     { "source": "/api/workout/:workoutPath+", "destination": "/api/workout?workoutPath=:workoutPath*" },
     { "source": "/hyperoptimize", "destination": "/index.html" }
