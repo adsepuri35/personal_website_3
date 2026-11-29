@@ -21,22 +21,8 @@ html {
 }
 
 body {
-    background: url('http://unsplash.it/1200x800') center center no-repeat;
-    background-repeat: no-repeat;
-    background-attachment: fixed; /* This makes the background fixed */
-    background-size: cover;
-}
-
-body:before {
-    content: '';
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    background-image: linear-gradient(to bottom right, #000000, #1d1e1f);
-    opacity: 0.95;
-    z-index: -1;
+    min-height: 100vh;
+    background: linear-gradient(to bottom right, #000000, #1d1e1f);
 }
 
 .home {
@@ -114,7 +100,7 @@ p {
     margin-bottom: 5%;
 }
 
-projects-title {
+#projects-title {
     margin-bottom: 10px;
 }
 
@@ -185,7 +171,7 @@ projects-title {
 .position {
     text-align: left;
     font-size: 0.9em;
-    color: rgba(255, 255, 255, 0.3);
+    color: rgba(255, 255, 255, 0.68);
     height: 100%;
     display: flex;
     align-items: center;
@@ -196,29 +182,31 @@ projects-title {
     text-align: right;
     font-size: 0.9em;
     align-self: center;
-    color: rgba(255, 255, 255, 0.3);
+    color: rgba(255, 255, 255, 0.68);
 }
 
 .projects-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr); /* 2 columns */
-    grid-auto-rows: minmax(80px, auto);   /* Auto height for rows */
-    gap: 1rem; /* Spacing between grid items */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
 }
 
 .project-item {
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 8px;
     display: flex;
-    flex-direction: row;
-    color: white;
+    gap: 12px;
+    height: 100%;
     min-height: 100px;
-    transition: transform 0.3s ease, box-shadow 0.3s ease; /* Add transition for transform and box-shadow */
+    padding: 10px 12px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-.project-item:hover {
-    transform: translateY(-5px); /* Move the item up slightly */
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); /* Add a shadow effect */
+@media (hover: hover) and (pointer: fine) {
+    .project-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    }
 }
 
 .project-link {
@@ -227,34 +215,138 @@ projects-title {
 }
 
 .left-section {
-    width: 90%;
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin: 0.5rem; /* Optional margin between sections */
+    gap: 4px;
+    overflow-wrap: anywhere;
 }
 
 .project-name {
-    padding-left: 2%;
-    height: 25%;
-    font-size: 1.2em 
+    font-size: 1.2em;
 }
 
 .project-desc {
-    padding-left: 2%;
-    height: 75%;
-    color: rgba(255, 255, 255, 0.3);
+    color: rgba(255, 255, 255, 0.68);
     font-size: 1.1em;
 }
 
 .right-section {
-    width: 10%;
-    display: flex;
-    justify-content: right;
-    margin: 0.6rem; /* Optional margin between sections */
+    flex: none;
 }
 
 .externalIcon {
-    color: rgba(255, 255, 255, 0.3);
-    height: 22%;
+    color: rgba(255, 255, 255, 0.68);
+    height: 1em;
+}
+
+@media (max-width: 560px) {
+    .home {
+        padding: 20px clamp(16px, 5vw, 24px) 28px;
+        font-size: max(1rem, 16px);
+    }
+
+    .title-container {
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        margin: 0 0 1rem;
+    }
+
+    .name {
+        font-size: clamp(1.55em, 7vw, 2em);
+        line-height: 1.2;
+    }
+
+    .icons {
+        gap: 0;
+        font-size: 1.25em;
+    }
+
+    .icons a {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+    }
+
+    .intro p {
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .experience-block {
+        gap: 10px;
+        height: auto;
+        min-height: 60px;
+        padding-block: 7px;
+    }
+
+    .left-content {
+        flex: 0 0 44px;
+        height: auto;
+    }
+
+    .company-link {
+        width: 44px;
+        height: 44px;
+    }
+
+    .company {
+        width: 34px;
+        height: 34px;
+        object-fit: contain;
+    }
+
+    .right-content {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 8px;
+    }
+
+    .organization-position {
+        display: grid;
+        gap: 2px;
+        height: auto;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    .organization,
+    .position {
+        display: block;
+        height: auto;
+    }
+
+    .position {
+        padding-bottom: 0;
+    }
+
+    .date {
+        align-self: start;
+        font-size: 0.8em;
+        line-height: 1.6;
+        white-space: nowrap;
+    }
+
+    .projects-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .project-item {
+        min-height: 0;
+        padding: 12px 14px;
+    }
+
+    .project-name {
+        font-size: 1.05em;
+    }
+
+    .project-desc {
+        font-size: 0.95em;
+    }
 }
