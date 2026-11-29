@@ -12,7 +12,7 @@ function App() {
     return () => window.removeEventListener('hashchange', updateRoute)
   }, [])
 
-  if (import.meta.env.DEV) {
+  if (import.meta.env.WORKOUT_ENABLED) {
     if (window.location.pathname === '/workouts') return <Workout showTracker />
     if (route === '#workout-access') return <Workout showTracker={false} />
   }

@@ -1,32 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { exerciseGroups, isCardioGroup } from '../src/workout-groups.js'
 import { exerciseProgress } from './workout-analytics.js'
+import { readJson, WorkoutError, workoutJson } from './workout-http.js'
 
 function fieldsFor(group) {
   return isCardioGroup(group) ? ['minutes', 'laps', 'distance'] : ['reps', 'weight']
-}
-
-class WorkoutError extends Error {
-  constructor(status, message) {
-    super(message)
-    this.status = status
-  }
-}
-
-export async function readJson(req) {
-  const chunks = []
-  let size = 0
-  for await (const chunk of req) {
-    size += chunk.length
-    if (size > 8192) throw new WorkoutError(413, 'Request is too large.')
-    chunks.push(chunk)
-  }
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString())
-  } catch {
-    throw new WorkoutError(400, 'Invalid request.')
-  }
 }
 
 function isDay(day) {
@@ -51,50 +29,20 @@ function readMetrics(body, metrics) {
   return values
 }
 
-export default function workoutLog(file) {
-  // Queue mutations so overlapping requests cannot overwrite one another.
-  let queue = Promise.resolve()
-
-  async function read() {
-    try {
-      return JSON.parse(await readFile(file, 'utf8'))
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error
-      return { exercises: [], entries: [] }
-    }
-  }
-
-  function update(change) {
-    const result = queue.then(async () => {
-      const data = await read()
-      const output = change(data)
-      const temporary = `${file}.${randomUUID()}`
-      try {
-        await writeFile(temporary, JSON.stringify(data, null, 2), { mode: 0o600 })
-        await rename(temporary, file)
-      } finally {
-        await rm(temporary, { force: true })
-      }
-      return output
-    })
-    queue = result.catch(() => {})
-    return result
-  }
-
-  return async function handle(req, url, res, reply) {
-    const { method } = req
-    const { pathname } = url
+export default function workoutLog({ read, update }) {
+  return async function handle(request, pathname, searchParams) {
+    const { method } = request
     if (method === 'GET' && pathname === '/analytics') {
-      return reply(res, 200, exerciseProgress(await read()))
+      return workoutJson(200, exerciseProgress(await read()))
     }
     if (method === 'GET' && pathname === '/log') {
-      const day = url.searchParams.get('day')
+      const day = searchParams.get('day')
       if (!isDay(day)) throw new WorkoutError(400, 'Choose a valid date.')
       const { exercises, entries } = await read()
-      return reply(res, 200, { exercises, entries: entries.filter((entry) => entry.day === day) })
+      return workoutJson(200, { exercises, entries: entries.filter((entry) => entry.day === day) })
     }
     if (method === 'POST' && pathname === '/exercises') {
-      const body = await readJson(req)
+      const body = await readJson(request)
       const name = typeof body?.name === 'string' ? body.name.trim() : ''
       const description = typeof body?.description === 'string' ? body.description.trim() : ''
       if (!exerciseGroups.includes(body?.group) || !name || name.length > 100 || description.length > 500) {
@@ -108,10 +56,10 @@ export default function workoutLog(file) {
         exercises.push(item)
         return item
       })
-      return reply(res, 201, exercise)
+      return workoutJson(201, exercise)
     }
     if (method === 'POST' && pathname === '/log') {
-      const body = await readJson(req)
+      const body = await readJson(request)
       if (!isDay(body?.day)) throw new WorkoutError(400, 'Choose a valid date.')
       const entry = await update(({ exercises, entries }) => {
         const exercise = exercises.find((item) => item.id === body.exerciseId)
@@ -128,16 +76,16 @@ export default function workoutLog(file) {
         entries.push(item)
         return item
       })
-      return reply(res, 201, entry)
+      return workoutJson(201, entry)
     }
 
     const match = /^\/log\/([a-f0-9-]+)(\/set)?$/.exec(pathname)
-    if (!match) return reply(res, 404, { error: 'Unknown workout endpoint.' })
+    if (!match) return workoutJson(404, { error: 'Unknown workout endpoint.' })
     const [, id, setPath] = match
     if (setPath ? method !== 'POST' : !['PATCH', 'DELETE'].includes(method)) {
-      return reply(res, 404, { error: 'Unknown workout endpoint.' })
+      return workoutJson(404, { error: 'Unknown workout endpoint.' })
     }
-    const body = method === 'PATCH' || setPath ? await readJson(req) : null
+    const body = method === 'PATCH' || setPath ? await readJson(request) : null
     const entry = await update(({ entries, exercises }) => {
       const index = entries.findIndex((item) => item.id === id)
       if (index < 0) throw new WorkoutError(404, 'This entry was removed.')
@@ -157,6 +105,6 @@ export default function workoutLog(file) {
       }
       return item
     })
-    return reply(res, 200, entry)
+    return workoutJson(200, entry)
   }
 }

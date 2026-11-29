@@ -1,11 +1,10 @@
-import React from 'react';
 import { FaLinkedin, FaGithub} from 'react-icons/fa';
 import '../styles/App.css';
 
 const Title = () => {
     return (
         <div className="title-container">
-            {import.meta.env.DEV ? (
+            {import.meta.env.WORKOUT_ENABLED ? (
                 <a className="name name-link" href="#workout-access">Advait Sepuri</a>
             ) : (
                 <div className="name">Advait Sepuri</div>

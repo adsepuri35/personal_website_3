@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FaArrowLeft, FaCalendarAlt, FaChevronLeft, FaChevronRight, FaLock } from 'react-icons/fa'
 import ExerciseLog from './exercise-log.jsx'
 import WorkoutAnalytics from './workout-analytics.jsx'
+import { workoutRequest } from '../workout-request.js'
 import './workout.css'
 
 const trackerTabs = ['Today', 'Analytics']
@@ -175,6 +176,19 @@ export default function Workout({ showTracker }) {
     }
   }
 
+  async function handleSignOut() {
+    setPending(true)
+    setError('')
+    try {
+      await workoutRequest('/lock', { method: 'POST' })
+      window.location.assign('/#workout-access')
+    } catch {
+      setError('Could not sign out. Please try again.')
+    } finally {
+      setPending(false)
+    }
+  }
+
   return (
     <main className={showTracker ? 'workout-page workout-tracker-page' : 'workout-page'}>
       <div className={showTracker ? 'workout-layout workout-tracker-layout' : 'workout-layout'}>
@@ -186,9 +200,19 @@ export default function Workout({ showTracker }) {
         <section className={showTracker ? 'workout-content' : 'workout-card'} aria-labelledby={showTracker ? 'workout-title' : undefined}>
           {showTracker ? (
             <>
-              <h1 id="workout-title">Hyperoptimize</h1>
+              <div className="workout-title-row">
+                <h1 id="workout-title">Hyperoptimize</h1>
+                {authorized && (
+                  <button className="exercise-secondary" type="button" onClick={handleSignOut} disabled={pending}>
+                    Sign out
+                  </button>
+                )}
+              </div>
               {authorized ? (
-                <TrackerTabs />
+                <>
+                  {error && <p role="alert">{error}</p>}
+                  <TrackerTabs />
+                </>
               ) : (
                 <p role="status">{error || 'Checking access…'}</p>
               )}
@@ -202,12 +226,13 @@ export default function Workout({ showTracker }) {
               <input
                 id="workout-password"
                 type="password"
+                maxLength={256}
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value)
                   setError('')
                 }}
-                autoComplete="off"
+                autoComplete="current-password"
                 aria-describedby={error ? 'workout-error' : undefined}
                 required
               />
