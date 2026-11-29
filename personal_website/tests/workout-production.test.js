@@ -74,11 +74,20 @@ test('production sessions and workouts persist across instances, and logout revo
     method: 'POST', cookie, body: { exerciseId: id, day: '2026-11-28', weight: 70 },
   }))
   assert.equal(workout.status, 201)
+  const entryPath = `/log/${(await workout.json()).id}`
+  assert.equal((await second(request(`${entryPath}/set`, {
+    method: 'POST', cookie, body: { weight: 75 },
+  }))).status, 200)
+  assert.equal((await first(request(entryPath, {
+    method: 'PATCH', cookie, body: { setNumber: 2, weight: 80 },
+  }))).status, 200)
   const analytics = await first(request('/analytics', { cookie }))
   assert.equal(analytics.headers.get('cache-control'), 'no-store')
   assert.deepEqual(await analytics.json(), [{
-    id, name: 'Overhead press', group: 'Shoulders', days: [{ day: '2026-11-28', weight: 70 }],
+    id, name: 'Overhead press', group: 'Shoulders', days: [{ day: '2026-11-28', weight: 80 }],
   }])
+  assert.equal((await second(request(entryPath, { method: 'DELETE', cookie }))).status, 200)
+  assert.deepEqual(await (await first(request('/analytics', { cookie }))).json(), [])
   assert.equal((await second(request('/lock', { method: 'POST', cookie }))).status, 200)
   assert.equal((await first(request('/analytics', { cookie }))).status, 401)
 })

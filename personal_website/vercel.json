@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    { "source": "/api/workout/:workoutPath+", "destination": "/api/workout?workoutPath=:workoutPath*" },
     { "source": "/workouts", "destination": "/index.html" }
   ]
 }

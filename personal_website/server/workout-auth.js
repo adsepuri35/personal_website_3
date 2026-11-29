@@ -40,9 +40,8 @@ export default function workoutAuth({ passwordHash, logStore, sessionStore, allo
     return `${cookieName}=${value}; Path=${cookiePath}; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`
   }
 
-  return async function handle(request) {
+  return async function handle(request, url = new URL(request.url)) {
     try {
-      const url = new URL(request.url)
       const { method } = request
       if (!url.pathname.startsWith(`${workoutPrefix}/`)) {
         return workoutJson(404, { error: 'Unknown workout endpoint.' })
