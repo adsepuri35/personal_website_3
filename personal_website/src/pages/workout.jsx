@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FaArrowLeft, FaCalendarAlt, FaChevronLeft, FaChevronRight, FaLock } from 'react-icons/fa'
 import ExerciseLog from './exercise-log.jsx'
+import WorkoutAnalytics from './workout-analytics.jsx'
 import './workout.css'
 
 const trackerTabs = ['Today', 'Analytics']
@@ -118,7 +119,7 @@ function TrackerTabs() {
           tabIndex={0}
           hidden={activeTab !== index}
         >
-          {index === 0 ? <TodayPanel /> : <p>Workout analytics will appear here.</p>}
+          {index === 0 ? <TodayPanel /> : activeTab === index && <WorkoutAnalytics />}
         </div>
       ))}
     </>

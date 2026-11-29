@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { exerciseGroups, isCardioGroup } from '../src/workout-groups.js'
+import { exerciseProgress } from './workout-analytics.js'
 
 function fieldsFor(group) {
   return isCardioGroup(group) ? ['minutes', 'laps', 'distance'] : ['reps', 'weight']
@@ -83,6 +84,9 @@ export default function workoutLog(file) {
   return async function handle(req, url, res, reply) {
     const { method } = req
     const { pathname } = url
+    if (method === 'GET' && pathname === '/analytics') {
+      return reply(res, 200, exerciseProgress(await read()))
+    }
     if (method === 'GET' && pathname === '/log') {
       const day = url.searchParams.get('day')
       if (!isDay(day)) throw new WorkoutError(400, 'Choose a valid date.')
