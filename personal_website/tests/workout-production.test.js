@@ -92,6 +92,63 @@ test('production sessions and workouts persist across instances, and logout revo
   assert.equal((await first(request('/analytics', { cookie }))).status, 401)
 })
 
+test('legacy cardio exercises share one group and retain their recorded sets', async () => {
+  const client = blobFixture()
+  const logStore = workoutBlobStore('test-token', 'workouts', () => ({ exercises: [], entries: [] }), client)
+  const day = '2026-11-28'
+  const legacyExercises = [
+    { id: 'a', group: 'Swimming', name: 'Pool laps' },
+    { id: 'b', group: 'Running', name: 'Trail run' },
+    { id: 'c', group: 'Biking', name: 'Road ride' },
+  ]
+  const sets = [
+    { number: 1, minutes: 20, laps: 15 },
+    { number: 1, minutes: 35, distance: 4 },
+    { number: 1, minutes: 50, distance: 12 },
+  ]
+  const workouts = legacyExercises.map(({ id }, index) => ({
+    id, day, exerciseId: id, sets: [sets[index]],
+  }))
+  await logStore.update(({ exercises, entries }) => {
+    exercises.push(...legacyExercises)
+    entries.push(...workouts)
+  })
+
+  const handle = workoutAuth({
+    passwordHash,
+    logStore,
+    sessionStore: workoutBlobStore('test-token', 'sessions', () => ({ sessions: {} }), client),
+    allowOrigin: (url) => url.origin === origin,
+    secureCookies: true,
+  })
+  const login = await handle(request('/unlock', { method: 'POST', body: { password } }))
+  const cookie = login.headers.get('set-cookie').split(';', 1)[0]
+  const cardioExercises = legacyExercises.map((exercise) => ({ ...exercise, group: 'Cardio' }))
+  const log = await handle(request(`/log?day=${day}`, { cookie }))
+  assert.deepEqual(await log.json(), { exercises: cardioExercises, entries: workouts })
+  const analytics = await handle(request('/analytics', { cookie }))
+  assert.deepEqual(await analytics.json(), [
+    { ...cardioExercises[0], days: [{ day, minutes: 20, laps: 15 }] },
+    { ...cardioExercises[1], days: [{ day, minutes: 35, distance: 4 }] },
+    { ...cardioExercises[2], days: [{ day, minutes: 50, distance: 12 }] },
+  ])
+  assert.equal((await handle(request('/exercises', {
+    method: 'POST', cookie, body: { name: 'Intervals', group: 'Running' },
+  }))).status, 400)
+  assert.equal((await handle(request('/exercises', {
+    method: 'POST', cookie, body: { name: 'Trail run', group: 'Cardio' },
+  }))).status, 409)
+  assert.equal((await handle(request('/log/a/set', {
+    method: 'POST', cookie, body: { minutes: 5, laps: 4 },
+  }))).status, 200)
+  const stored = await logStore.read()
+  assert.deepEqual(stored.exercises, cardioExercises)
+  assert.deepEqual(stored.entries[0].sets, [sets[0], { number: 2, minutes: 5, laps: 4 }])
+  assert.equal((await handle(request('/exercises', {
+    method: 'POST', cookie, body: { name: 'Intervals', group: 'Cardio' },
+  }))).status, 201)
+})
+
 test('concurrent workouts retain both changes after a write conflict', async () => {
   const client = blobFixture()
   const first = workoutBlobStore('test-token', 'counter', () => ({ entries: [] }), client)

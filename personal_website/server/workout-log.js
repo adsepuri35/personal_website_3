@@ -3,6 +3,15 @@ import { exerciseGroups, isCardioGroup } from '../src/workout-groups.js'
 import { exerciseProgress } from './workout-analytics.js'
 import { readJson, WorkoutError, workoutJson } from './workout-http.js'
 
+const legacyCardioGroups = new Set(['Biking', 'Running', 'Swimming'])
+
+function migrateCardioGroups(data) {
+  for (const exercise of data.exercises) {
+    if (legacyCardioGroups.has(exercise.group)) exercise.group = 'Cardio'
+  }
+  return data
+}
+
 function fieldsFor(group) {
   return isCardioGroup(group) ? ['minutes', 'laps', 'distance'] : ['reps', 'weight']
 }
@@ -29,7 +38,10 @@ function readMetrics(body, metrics) {
   return values
 }
 
-export default function workoutLog({ read, update }) {
+export default function workoutLog(store) {
+  const read = async () => migrateCardioGroups(await store.read())
+  const update = (change) => store.update((data) => change(migrateCardioGroups(data)))
+
   return async function handle(request, pathname, searchParams) {
     const { method } = request
     if (method === 'GET' && pathname === '/analytics') {

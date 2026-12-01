@@ -158,7 +158,7 @@ export default function ExerciseLog({ day }) {
             }} required disabled={busy}>
               <option value="">Choose a group</option>
               {exerciseGroups.map((item) => (
-                <option key={item} value={item}>{isCardioGroup(item) ? `${item} (Cardio)` : item}</option>
+                <option key={item} value={item}>{item}</option>
               ))}
             </select>
           </label>
