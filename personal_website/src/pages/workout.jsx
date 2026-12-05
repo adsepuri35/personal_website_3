@@ -5,7 +5,7 @@ import WorkoutAnalytics from './workout-analytics.jsx'
 import { workoutRequest } from '../workout-request.js'
 import './workout.css'
 
-const trackerTabs = ['Today', 'Analytics']
+const trackerTabs = ['Today', 'History']
 
 const formatWorkoutDate = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'full',
@@ -120,7 +120,7 @@ function TrackerTabs() {
           tabIndex={0}
           hidden={activeTab !== index}
         >
-          {index === 0 ? <TodayPanel /> : activeTab === index && <WorkoutAnalytics />}
+          {index === 0 ? <TodayPanel /> : activeTab === index && <WorkoutAnalytics today={localDateKey()} />}
         </div>
       ))}
     </>

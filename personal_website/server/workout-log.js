@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { exerciseGroups, isCardioGroup } from '../src/workout-groups.js'
+import { exerciseGroups, isCardioGroup, workoutLabels } from '../src/workout-groups.js'
 import { exerciseProgress } from './workout-analytics.js'
 import { readJson, WorkoutError, workoutJson } from './workout-http.js'
 
@@ -46,11 +46,29 @@ export default function workoutLog(store) {
     if (method === 'GET' && pathname === '/analytics') {
       return workoutJson(200, exerciseProgress(await read()))
     }
+    if (method === 'GET' && pathname === '/calendar') {
+      const month = searchParams.get('month')
+      if (!isDay(`${month}-01`)) throw new WorkoutError(400, 'Choose a valid month.')
+      const prefix = `${month}-`
+      const { entries, labelsByDay = {} } = await read()
+      const activeDays = new Set()
+      for (const { day } of entries) {
+        if (day.startsWith(prefix)) activeDays.add(day)
+      }
+      for (const [day, labels] of Object.entries(labelsByDay)) {
+        if (day.startsWith(prefix) && labels.length) activeDays.add(day)
+      }
+      return workoutJson(200, { activeDays: [...activeDays] })
+    }
     if (method === 'GET' && pathname === '/log') {
       const day = searchParams.get('day')
       if (!isDay(day)) throw new WorkoutError(400, 'Choose a valid date.')
-      const { exercises, entries } = await read()
-      return workoutJson(200, { exercises, entries: entries.filter((entry) => entry.day === day) })
+      const { exercises, entries, labelsByDay } = await read()
+      return workoutJson(200, {
+        exercises,
+        entries: entries.filter((entry) => entry.day === day),
+        labels: labelsByDay?.[day] ?? [],
+      })
     }
     const requestId = request.headers.get('Idempotency-Key')
     if (requestId !== null && !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(requestId)) {
@@ -74,6 +92,24 @@ export default function workoutLog(store) {
         }
         return result
       })
+    }
+    if (method === 'PATCH' && pathname === '/labels') {
+      const body = await readJson(request)
+      const { day, label, selected } = body ?? {}
+      if (!isDay(day) || !workoutLabels.includes(label) || typeof selected !== 'boolean') {
+        throw new WorkoutError(400, 'Choose a valid date and workout label.')
+      }
+      const labels = await update(body, (data) => {
+        const labelsByDay = data.labelsByDay ??= {}
+        const active = new Set(labelsByDay[day])
+        if (selected) active.add(label)
+        else active.delete(label)
+        const labels = workoutLabels.filter((item) => active.has(item))
+        if (labels.length) labelsByDay[day] = labels
+        else delete labelsByDay[day]
+        return labels
+      })
+      return workoutJson(200, { labels })
     }
     if (method === 'POST' && pathname === '/exercises') {
       const body = await readJson(request)

@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types -- Chart components receive data assembled in this module. */
 import { useEffect, useId, useRef, useState } from 'react'
-import { FaChartLine } from 'react-icons/fa'
+import { FaChartLine, FaChevronLeft, FaChevronRight } from 'react-icons/fa'
 import { exerciseGroups, isCardioGroup } from '../workout-groups.js'
 import { workoutRequest } from '../workout-request.js'
 import './workout-analytics.css'
@@ -20,6 +20,9 @@ const colors = ['#e8c477', '#78d9d3', '#c6a6fb', '#f69ca7', '#addc87', '#95bfff'
 const dayMilliseconds = 86_400_000
 const dateLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const dateWithYear = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
+const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeZone: 'UTC' })
+const monthLabel = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const valueLabel = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 8 })
 const axisLabel = new Intl.NumberFormat(undefined, { notation: 'compact', maximumSignificantDigits: 4 })
 
@@ -277,7 +280,100 @@ function GroupChart({ group, exercises }) {
   )
 }
 
-export default function WorkoutAnalytics() {
+function WorkoutCalendar({ today }) {
+  const [month, setMonth] = useState(() => today.slice(0, 7))
+  const [selected, setSelected] = useState(today)
+  const [result, setResult] = useState(null)
+  const [activity, setActivity] = useState(null)
+  const firstDay = new Date(`${month}-01T00:00:00Z`)
+  const nextMonth = new Date(firstDay)
+  nextMonth.setUTCMonth(firstDay.getUTCMonth() + 1)
+  const days = (nextMonth - firstDay) / dayMilliseconds
+  const details = result?.day === selected ? result : null
+  const activeDays = activity?.month === month ? activity.days : null
+
+  useEffect(() => {
+    const controller = new AbortController()
+    workoutRequest(`/calendar?month=${encodeURIComponent(month)}`, { signal: controller.signal })
+      .then(({ activeDays }) => {
+        if (!controller.signal.aborted) setActivity({ month, days: new Set(activeDays) })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setActivity(null)
+      })
+    return () => controller.abort()
+  }, [month])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    workoutRequest(`/log?day=${encodeURIComponent(selected)}`, { signal: controller.signal })
+      .then(({ labels }) => {
+        if (!controller.signal.aborted) setResult({ day: selected, labels })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ day: selected, error: true })
+      })
+    return () => controller.abort()
+  }, [selected])
+
+  function moveMonth(offset) {
+    setMonth((current) => {
+      const date = new Date(`${current}-01T00:00:00Z`)
+      date.setUTCMonth(date.getUTCMonth() + offset)
+      return date.toISOString().slice(0, 7)
+    })
+  }
+
+  return (
+    <section className="analytics-card analytics-calendar" aria-label="Workout calendar">
+      <div className="analytics-calendar-header">
+        <button type="button" aria-label="Previous month" onClick={() => moveMonth(-1)}>
+          <FaChevronLeft aria-hidden="true" />
+        </button>
+        <h2 aria-live="polite">{monthLabel.format(firstDay)}</h2>
+        <button type="button" aria-label="Next month" onClick={() => moveMonth(1)}>
+          <FaChevronRight aria-hidden="true" />
+        </button>
+      </div>
+      <div className="analytics-calendar-days">
+        {weekdays.map((weekday) => <span key={weekday} className="analytics-calendar-weekday">{weekday}</span>)}
+        {Array.from({ length: firstDay.getUTCDay() }, (_, index) => <span key={index} aria-hidden="true" />)}
+        {Array.from({ length: days }, (_, index) => {
+          const number = index + 1
+          const day = `${month}-${String(number).padStart(2, '0')}`
+          return (
+            <button
+              key={day}
+              type="button"
+              aria-label={fullDate.format(firstDay.getTime() + index * dayMilliseconds)}
+              aria-current={day === today ? 'date' : undefined}
+              aria-pressed={day === selected}
+              data-muted={day > today || (activeDays && !activeDays.has(day)) ? '' : undefined}
+              onClick={() => {
+                if (day !== selected) {
+                  setResult(null)
+                  setSelected(day)
+                }
+              }}
+            >
+              {number}
+            </button>
+          )
+        })}
+      </div>
+      <div className="analytics-calendar-details" aria-live="polite">
+        <h3>{fullDate.format(new Date(`${selected}T00:00:00Z`))}</h3>
+        {details?.labels?.length > 0 ? (
+          <ul>{details.labels.map((label) => <li key={label}>{label}</li>)}</ul>
+        ) : (
+          <p>{!details ? 'Loading labels…' : details.error ? 'Could not load labels.' : 'No labels selected.'}</p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+export default function WorkoutAnalytics({ today }) {
   const [history, setHistory] = useState(null)
   const [error, setError] = useState('')
   const hasHistory = history?.length > 0
@@ -294,6 +390,7 @@ export default function WorkoutAnalytics() {
 
   return (
     <div className="workout-analytics">
+      <WorkoutCalendar today={today} />
       <header className="analytics-header">
         <h2>Exercise progress</h2>
         {hasHistory && <p>Hover or tap a chart for daily values. Select an exercise to isolate its line.</p>}

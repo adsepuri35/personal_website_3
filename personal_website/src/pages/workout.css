@@ -127,6 +127,34 @@
     margin-top: 20px;
 }
 
+.exercise-labels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.exercise-labels button {
+    min-height: 36px;
+    padding: 5px 10px;
+    border: 1px solid #605746;
+    border-radius: 6px;
+    background: transparent;
+    color: #edda9e;
+    font: inherit;
+    cursor: pointer;
+}
+
+.exercise-labels button:hover {
+    border-color: #cbb87d;
+}
+
+.exercise-labels button[aria-pressed="true"] {
+    background: #cbb87d;
+    color: #171819;
+    border-color: #cbb87d;
+}
+
 .exercise-primary,
 .exercise-secondary {
     min-height: 40px;

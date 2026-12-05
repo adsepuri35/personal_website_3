@@ -135,7 +135,29 @@ test('legacy cardio exercises share one group and retain their recorded sets', a
   const cookie = login.headers.get('set-cookie').split(';', 1)[0]
   const cardioExercises = legacyExercises.map((exercise) => ({ ...exercise, group: 'Cardio' }))
   const log = await handle(request(`/log?day=${day}`, { cookie }))
-  assert.deepEqual(await log.json(), { exercises: cardioExercises, entries: workouts })
+  assert.deepEqual(await log.json(), { exercises: cardioExercises, entries: workouts, labels: [] })
+  const setLabel = (label, selected) => handle(request('/labels', {
+    method: 'PATCH', cookie, body: { day, label, selected },
+  }))
+  assert.equal((await setLabel('Other', true)).status, 400)
+  assert.deepEqual(await (await setLabel('Running', true)).json(), { labels: ['Running'] })
+  await setLabel('Lifting', true)
+  await setLabel('Lifting', true)
+  const loadLabels = async (date) => (await (await handle(request(`/log?day=${date}`, { cookie }))).json()).labels
+  assert.deepEqual(await loadLabels(day), ['Running', 'Lifting'])
+  assert.deepEqual(await loadLabels('2026-11-29'), [])
+  await setLabel('Running', false)
+  assert.deepEqual(await loadLabels(day), ['Lifting'])
+  await setLabel('Lifting', false)
+  assert.deepEqual(await loadLabels(day), [])
+  await handle(request('/labels', {
+    method: 'PATCH', cookie, body: { day: '2026-11-29', label: 'Swimming', selected: true },
+  }))
+  const calendar = await handle(request('/calendar?month=2026-11', { cookie }))
+  assert.deepEqual(await calendar.json(), { activeDays: [day, '2026-11-29'] })
+  const emptyCalendar = await handle(request('/calendar?month=2026-12', { cookie }))
+  assert.deepEqual(await emptyCalendar.json(), { activeDays: [] })
+  assert.equal((await handle(request('/calendar?month=2026-13', { cookie }))).status, 400)
   const analytics = await handle(request('/analytics', { cookie }))
   assert.deepEqual(await analytics.json(), [
     { ...cardioExercises[0], days: [{ day, minutes: 20, laps: 15 }] },

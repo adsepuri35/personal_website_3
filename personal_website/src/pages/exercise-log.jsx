@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { FaPen, FaPlus, FaTimes, FaTrash } from 'react-icons/fa'
-import { exerciseGroups, isCardioGroup } from '../workout-groups.js'
+import { exerciseGroups, isCardioGroup, workoutLabels } from '../workout-groups.js'
 import { workoutRequest } from '../workout-request.js'
 
 const measurements = [
@@ -104,6 +104,15 @@ export default function ExerciseLog({ day }) {
     return result
   }
 
+  function toggleLabel(label) {
+    run(async () => {
+      const { labels } = await save('/labels', 'PATCH', {
+        day, label, selected: !data.labels.includes(label),
+      })
+      setData((current) => ({ ...current, labels }))
+    })
+  }
+
   function addExercise(event) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
@@ -156,6 +165,19 @@ export default function ExerciseLog({ day }) {
 
   return (
     <section className="exercise-log" aria-label="Exercises for the selected day">
+      <div className="exercise-labels" role="group" aria-label="Daily workout labels">
+        {workoutLabels.map((label) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={data.labels.includes(label)}
+            disabled={busy}
+            onClick={() => toggleLabel(label)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <button className="exercise-primary" type="button" disabled={busy} onClick={() => {
         setGroup('')
         setExerciseId('')

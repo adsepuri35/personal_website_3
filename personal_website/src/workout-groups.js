@@ -3,6 +3,8 @@ export const exerciseGroups = [
   'Shoulders', 'Traps', 'Triceps', 'Upper legs',
 ]
 
+export const workoutLabels = ['Stretching', 'Running', 'Biking', 'Swimming', 'Lifting']
+
 export function isCardioGroup(group) {
   return group === 'Cardio'
 }

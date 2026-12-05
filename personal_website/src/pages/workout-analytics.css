@@ -36,6 +36,123 @@
     padding: clamp(12px, 2vw, 22px);
 }
 
+.analytics-calendar {
+    margin-bottom: 22px;
+    padding: clamp(10px, 1.6vw, 16px);
+}
+
+.analytics-calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.analytics-calendar-header h2 {
+    margin: 0;
+    font-size: clamp(1.1rem, 4vw, 1.6rem);
+    text-align: center;
+}
+
+.analytics-calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: clamp(4px, 0.8vw, 8px);
+}
+
+.analytics-calendar-weekday {
+    padding-bottom: 4px;
+    color: #cdcdca;
+    font-size: 0.8rem;
+    text-align: center;
+}
+
+.analytics-calendar button {
+    border: 1px solid #605746;
+    border-radius: 6px;
+    background: #212223;
+    color: #edda9e;
+    font: inherit;
+    cursor: pointer;
+}
+
+.analytics-calendar-header button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+}
+
+.analytics-calendar-days button {
+    min-height: clamp(36px, 6vw, 54px);
+    padding: 0;
+}
+
+.analytics-calendar button:hover {
+    background: #332f25;
+}
+
+.analytics-calendar-days button[data-muted] {
+    background: #1b1c1d;
+    color: #a49b84;
+    border-color: #3f3b33;
+}
+
+.analytics-calendar-days button[data-muted]:hover {
+    background: #26241f;
+}
+
+.analytics-calendar-days button[aria-current="date"] {
+    border-color: #cbb87d;
+    box-shadow: inset 0 0 0 1px #cbb87d;
+    font-weight: 700;
+}
+
+.analytics-calendar-days button[aria-pressed="true"] {
+    background: #cbb87d;
+    color: #171819;
+}
+
+.analytics-calendar-days button[data-muted][aria-pressed="true"] {
+    background: #393529;
+    border-color: #cbb87d;
+    color: #edda9e;
+}
+
+.analytics-calendar-details {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #454034;
+}
+
+.analytics-calendar-details h3,
+.analytics-calendar-details p {
+    margin: 0;
+}
+
+.analytics-calendar-details h3 {
+    margin-bottom: 8px;
+    font-size: 1rem;
+}
+
+.analytics-calendar-details ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.analytics-calendar-details li {
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: #cbb87d;
+    color: #171819;
+}
+
 .analytics-card-header {
     display: flex;
     flex-wrap: wrap;
