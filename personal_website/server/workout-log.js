@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { exerciseGroups, isCardioGroup } from '../src/workout-groups.js'
 import { exerciseProgress } from './workout-analytics.js'
 import { readJson, WorkoutError, workoutJson } from './workout-http.js'
@@ -40,7 +40,6 @@ function readMetrics(body, metrics) {
 
 export default function workoutLog(store) {
   const read = async () => migrateCardioGroups(await store.read())
-  const update = (change) => store.update((data) => change(migrateCardioGroups(data)))
 
   return async function handle(request, pathname, searchParams) {
     const { method } = request
@@ -53,6 +52,29 @@ export default function workoutLog(store) {
       const { exercises, entries } = await read()
       return workoutJson(200, { exercises, entries: entries.filter((entry) => entry.day === day) })
     }
+    const requestId = request.headers.get('Idempotency-Key')
+    if (requestId !== null && !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(requestId)) {
+      throw new WorkoutError(400, 'Invalid save request.')
+    }
+    const update = (body, change) => {
+      const fingerprint = requestId && createHash('sha256')
+        .update(JSON.stringify([method, pathname, body])).digest('hex')
+      return store.update((data) => {
+        const previous = requestId && data.recentSaves?.find((save) => save.id === requestId)
+        if (previous) {
+          if (previous.fingerprint !== fingerprint) {
+            throw new WorkoutError(409, 'This save was already used for different changes.')
+          }
+          return previous.result
+        }
+        const result = change(migrateCardioGroups(data))
+        if (requestId) {
+          // Save the retry record in the same write as the workout change.
+          data.recentSaves = [...(data.recentSaves ?? []).slice(-63), { id: requestId, fingerprint, result }]
+        }
+        return result
+      })
+    }
     if (method === 'POST' && pathname === '/exercises') {
       const body = await readJson(request)
       const name = typeof body?.name === 'string' ? body.name.trim() : ''
@@ -60,7 +82,7 @@ export default function workoutLog(store) {
       if (!exerciseGroups.includes(body?.group) || !name || name.length > 100 || description.length > 500) {
         throw new WorkoutError(400, 'Choose a group and enter an exercise name up to 100 characters.')
       }
-      const exercise = await update(({ exercises }) => {
+      const exercise = await update(body, ({ exercises }) => {
         if (exercises.some((item) => item.group === body.group && item.name.toLowerCase() === name.toLowerCase())) {
           throw new WorkoutError(409, 'That exercise already exists in this group.')
         }
@@ -73,7 +95,7 @@ export default function workoutLog(store) {
     if (method === 'POST' && pathname === '/log') {
       const body = await readJson(request)
       if (!isDay(body?.day)) throw new WorkoutError(400, 'Choose a valid date.')
-      const entry = await update(({ exercises, entries }) => {
+      const entry = await update(body, ({ exercises, entries }) => {
         const exercise = exercises.find((item) => item.id === body.exerciseId)
         if (!exercise) {
           throw new WorkoutError(400, 'Choose an exercise.')
@@ -98,7 +120,7 @@ export default function workoutLog(store) {
       return workoutJson(404, { error: 'Unknown workout endpoint.' })
     }
     const body = method === 'PATCH' || setPath ? await readJson(request) : null
-    const entry = await update(({ entries, exercises }) => {
+    const entry = await update(body, ({ entries, exercises }) => {
       const index = entries.findIndex((item) => item.id === id)
       if (index < 0) throw new WorkoutError(404, 'This entry was removed.')
       const item = entries[index]

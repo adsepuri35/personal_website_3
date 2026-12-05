@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FaPen, FaPlus, FaTimes, FaTrash } from 'react-icons/fa'
 import { exerciseGroups, isCardioGroup } from '../workout-groups.js'
 import { workoutRequest } from '../workout-request.js'
@@ -15,13 +15,13 @@ function fieldsFor(group) {
   return isCardioGroup(group) ? measurements.slice(0, 3) : measurements.slice(3, 5)
 }
 
-function Measurements({ group, values = {} }) {
+function Measurements({ group, values = {}, disabled }) {
   return (
     <div className="exercise-measurements">
       {fieldsFor(group).map(({ key, label, step }) => (
         <label key={key}>
           {label}
-          <input type="number" name={key} step={step} min={step === 'any' ? 0 : 1} max={1000000} defaultValue={values[key] ?? ''} />
+          <input type="number" name={key} step={step} min={step === 'any' ? 0 : 1} max={1000000} defaultValue={values[key] ?? ''} disabled={disabled} />
         </label>
       ))}
     </div>
@@ -59,6 +59,8 @@ export default function ExerciseLog({ day }) {
   const [setNumber, setSetNumber] = useState(1)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const saving = useRef(false)
+  const pendingSave = useRef(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -71,12 +73,15 @@ export default function ExerciseLog({ day }) {
   }, [day])
 
   function openForm(next) {
+    pendingSave.current = null
     setError('')
     setConfirmDelete(null)
     setForm(next)
   }
 
   async function run(action) {
+    if (saving.current) return
+    saving.current = true
     setBusy(true)
     setError('')
     try {
@@ -84,17 +89,27 @@ export default function ExerciseLog({ day }) {
     } catch (failure) {
       setError(failure.message || 'The workout could not be saved.')
     } finally {
+      saving.current = false
       setBusy(false)
     }
+  }
+
+  async function save(path, method, body) {
+    const fingerprint = JSON.stringify([path, method, body])
+    if (pendingSave.current?.fingerprint !== fingerprint) {
+      pendingSave.current = { fingerprint, id: crypto.randomUUID() }
+    }
+    const result = await workoutRequest(path, { method, body, requestId: pendingSave.current.id })
+    pendingSave.current = null
+    return result
   }
 
   function addExercise(event) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
     run(async () => {
-      const exercise = await workoutRequest('/exercises', {
-        method: 'POST',
-        body: { group, name: fields.get('name'), description: fields.get('description') },
+      const exercise = await save('/exercises', 'POST', {
+        group, name: fields.get('name'), description: fields.get('description'),
       })
       setData((current) => ({ ...current, exercises: [...current.exercises, exercise] }))
       setExerciseId(exercise.id)
@@ -106,10 +121,11 @@ export default function ExerciseLog({ day }) {
     event.preventDefault()
     const values = measurementValues(new FormData(event.currentTarget))
     run(async () => {
-      const saved = await workoutRequest(entry ? `/log/${entry.id}${addSet ? '/set' : ''}` : '/log', {
-        method: entry && !addSet ? 'PATCH' : 'POST',
-        body: entry ? { ...values, setNumber } : { ...values, day, exerciseId },
-      })
+      const saved = await save(
+        entry ? `/log/${entry.id}${addSet ? '/set' : ''}` : '/log',
+        entry && !addSet ? 'PATCH' : 'POST',
+        entry ? { ...values, setNumber } : { ...values, day, exerciseId },
+      )
       setData((current) => ({
         ...current,
         entries: entry
@@ -122,7 +138,7 @@ export default function ExerciseLog({ day }) {
 
   function deleteEntry(entry) {
     run(async () => {
-      await workoutRequest(`/log/${entry.id}`, { method: 'DELETE' })
+      await save(`/log/${entry.id}`, 'DELETE')
       setData((current) => ({
         ...current,
         entries: current.entries.filter((item) => item.id !== entry.id),
@@ -183,10 +199,10 @@ export default function ExerciseLog({ day }) {
           {selected && (
             <>
               {selected.description && <p>{selected.description}</p>}
-              <Measurements key={selected.id} group={selected.group} />
+              <Measurements key={selected.id} group={selected.group} disabled={busy} />
             </>
           )}
-          {selected && <button className="exercise-primary" disabled={busy}>Save</button>}
+          {selected && <button className="exercise-primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>}
         </form>
       )}
 
@@ -196,14 +212,14 @@ export default function ExerciseLog({ day }) {
           <h2>Add exercise to {group}</h2>
           <label>
             Name
-            <input name="name" maxLength={100} required />
+            <input name="name" maxLength={100} required disabled={busy} />
           </label>
           <label>
             Description (optional)
-            <textarea name="description" maxLength={500} rows={3} />
+            <textarea name="description" maxLength={500} rows={3} disabled={busy} />
           </label>
           <div className="exercise-actions">
-            <button className="exercise-primary" disabled={busy}>Add exercise</button>
+            <button className="exercise-primary" disabled={busy}>{busy ? 'Saving…' : 'Add exercise'}</button>
           </div>
         </form>
       )}
@@ -240,9 +256,9 @@ export default function ExerciseLog({ day }) {
                         </select>
                       </label>
                     )}
-                    <Measurements key={setNumber} group={exercise.group} values={addingSet ? {} : editingSet} />
+                    <Measurements key={setNumber} group={exercise.group} values={addingSet ? {} : editingSet} disabled={busy} />
                     <div className="exercise-actions">
-                      <button className="exercise-primary" disabled={busy}>Save</button>
+                      <button className="exercise-primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
                     </div>
                   </form>
                 ) : <div className="exercise-entry-actions">

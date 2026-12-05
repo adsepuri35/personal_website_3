@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { scryptSync } from 'node:crypto'
 import { test } from 'node:test'
-import { BlobError, BlobPreconditionFailedError } from '@vercel/blob'
+import { randomUUID, scryptSync } from 'node:crypto'
+import { BlobError, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob'
 import workoutAuth from '../server/workout-auth.js'
 import { workoutBlobStore } from '../server/workout-blob-store.js'
 
@@ -14,10 +14,19 @@ function blobFixture() {
   const objects = new Map()
   let revision = 0
   return {
-    async get(path, options) {
+    staleRead: null,
+    async head(path) {
+      const blob = objects.get(path)
+      if (!blob) throw new BlobNotFoundError()
+      return { etag: blob.etag, url: `https://store.private.blob.vercel-storage.com/${path}` }
+    },
+    async get(address, options) {
       assert.equal(options.access, 'private')
       assert.equal(options.useCache, false)
-      const blob = objects.get(path)
+      assert.equal(options.headers['Accept-Encoding'], 'identity')
+      const url = new URL(address)
+      const path = url.pathname.slice(1)
+      const blob = this.staleRead?.(path, url) ?? objects.get(path)
       return blob && { stream: new Response(blob.body).body, blob }
     },
     async put(path, body, options) {
@@ -30,13 +39,14 @@ function blobFixture() {
   }
 }
 
-function request(path, { method = 'GET', cookie, body, source = origin } = {}) {
+function request(path, { method = 'GET', cookie, body, source = origin, requestId } = {}) {
   return new Request(`${origin}/api/workout${path}`, {
     method,
     headers: {
       origin: source,
       ...(cookie && { cookie }),
       ...(body && { 'content-type': 'application/json' }),
+      ...(requestId && { 'Idempotency-Key': requestId }),
     },
     body: body && JSON.stringify(body),
   })
@@ -162,4 +172,70 @@ test('concurrent workouts retain both changes after a write conflict', async () 
     second.update(({ entries }) => entries.push('fourth')),
   ])
   assert.deepEqual((await first.read()).entries.sort(), ['first', 'fourth', 'second', 'third'])
+})
+
+test('cached and weak blob revisions are discarded before applying a workout change', async () => {
+  const client = blobFixture()
+  const store = workoutBlobStore('test-token', 'workouts', () => ({ entries: [] }), client)
+  await store.update(({ entries }) => entries.push('previous workout'))
+  let staleReads = 0
+  client.staleRead = (_, url) => {
+    assert.equal(url.searchParams.get('revision'), '1')
+    staleReads++
+    if (staleReads === 1) return { etag: '"old-revision"', body: '{"entries":[]}' }
+    if (staleReads === 2) return { etag: 'W/"1"', body: '{"entries":["previous workout"]}' }
+    return null
+  }
+  await store.update(({ entries }) => entries.push('latest workout'))
+  assert.equal(staleReads, 3)
+  client.staleRead = null
+  assert.deepEqual((await store.read()).entries, ['previous workout', 'latest workout'])
+})
+
+test('replaying an interrupted save across instances records one exercise, entry, and set', async () => {
+  const client = blobFixture()
+  const logStore = workoutBlobStore('test-token', 'workouts', () => ({ exercises: [], entries: [] }), client)
+  const createHandler = () => workoutAuth({
+    passwordHash,
+    logStore,
+    sessionStore: workoutBlobStore('test-token', 'sessions', () => ({ sessions: {} }), client),
+    allowOrigin: (url) => url.origin === origin,
+    secureCookies: true,
+  })
+  const first = createHandler()
+  const second = createHandler()
+  const login = await first(request('/unlock', { method: 'POST', body: { password } }))
+  const cookie = login.headers.get('set-cookie').split(';', 1)[0]
+  const exerciseRequest = {
+    method: 'POST', cookie, requestId: randomUUID(), body: { name: 'Pushdowns', group: 'Triceps' },
+  }
+  assert.equal((await first(request('/exercises', exerciseRequest))).status, 201)
+  const replay = await second(request('/exercises', exerciseRequest))
+  assert.equal(replay.status, 201)
+  const { id } = await replay.json()
+
+  const day = '2026-12-04'
+  const save = { method: 'POST', cookie, requestId: randomUUID(), body: { day, exerciseId: id, reps: 8, weight: 20 } }
+  const entries = await Promise.all([first, second].map(async (handler) => {
+    const response = await handler(request('/log', save))
+    assert.equal(response.status, 201)
+    return response.json()
+  }))
+  assert.deepEqual(entries[0], entries[1])
+  const entryPath = `/log/${entries[0].id}`
+  const set = { method: 'POST', cookie, requestId: randomUUID(), body: { reps: 9, weight: 20 } }
+  assert.equal((await first(request(`${entryPath}/set`, set))).status, 200)
+  assert.equal((await second(request(`${entryPath}/set`, set))).status, 200)
+  assert.equal((await second(request(`${entryPath}/set`, { ...set, body: { reps: 10 } }))).status, 409)
+  const log = await (await second(request(`/log?day=${day}`, { cookie }))).json()
+  assert.equal(log.exercises.length, 1)
+  assert.equal(log.entries.length, 1)
+  assert.deepEqual(log.entries[0].sets, [
+    { number: 1, reps: 8, weight: 20 },
+    { number: 2, reps: 9, weight: 20 },
+  ])
+  const remove = { method: 'DELETE', cookie, requestId: randomUUID() }
+  assert.equal((await first(request(entryPath, remove))).status, 200)
+  assert.equal((await second(request(entryPath, remove))).status, 200)
+  assert.equal((await logStore.read()).entries.length, 0)
 })
