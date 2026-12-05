@@ -119,9 +119,10 @@ test('legacy cardio exercises share one group and retain their recorded sets', a
   const workouts = legacyExercises.map(({ id }, index) => ({
     id, day, exerciseId: id, sets: [sets[index]],
   }))
-  await logStore.update(({ exercises, entries }) => {
-    exercises.push(...legacyExercises)
-    entries.push(...workouts)
+  await logStore.update((data) => {
+    data.exercises.push(...legacyExercises)
+    data.entries.push(...workouts)
+    data.labelsByDay = { [day]: ['Running', 'Biking', 'Swimming'] }
   })
 
   const handle = workoutAuth({
@@ -135,23 +136,22 @@ test('legacy cardio exercises share one group and retain their recorded sets', a
   const cookie = login.headers.get('set-cookie').split(';', 1)[0]
   const cardioExercises = legacyExercises.map((exercise) => ({ ...exercise, group: 'Cardio' }))
   const log = await handle(request(`/log?day=${day}`, { cookie }))
-  assert.deepEqual(await log.json(), { exercises: cardioExercises, entries: workouts, labels: [] })
+  assert.deepEqual(await log.json(), { exercises: cardioExercises, entries: workouts, labels: ['Cardio'] })
   const setLabel = (label, selected) => handle(request('/labels', {
     method: 'PATCH', cookie, body: { day, label, selected },
   }))
   assert.equal((await setLabel('Other', true)).status, 400)
-  assert.deepEqual(await (await setLabel('Running', true)).json(), { labels: ['Running'] })
   await setLabel('Lifting', true)
   await setLabel('Lifting', true)
   const loadLabels = async (date) => (await (await handle(request(`/log?day=${date}`, { cookie }))).json()).labels
-  assert.deepEqual(await loadLabels(day), ['Running', 'Lifting'])
+  assert.deepEqual(await loadLabels(day), ['Cardio', 'Lifting'])
   assert.deepEqual(await loadLabels('2026-11-29'), [])
-  await setLabel('Running', false)
+  await setLabel('Cardio', false)
   assert.deepEqual(await loadLabels(day), ['Lifting'])
   await setLabel('Lifting', false)
   assert.deepEqual(await loadLabels(day), [])
   await handle(request('/labels', {
-    method: 'PATCH', cookie, body: { day: '2026-11-29', label: 'Swimming', selected: true },
+    method: 'PATCH', cookie, body: { day: '2026-11-29', label: 'Cardio', selected: true },
   }))
   const calendar = await handle(request('/calendar?month=2026-11', { cookie }))
   assert.deepEqual(await calendar.json(), { activeDays: [day, '2026-11-29'] })

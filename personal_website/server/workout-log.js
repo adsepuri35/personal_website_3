@@ -12,6 +12,11 @@ function migrateCardioGroups(data) {
   return data
 }
 
+function normalizeWorkoutLabels(labels = []) {
+  const active = new Set(labels.map((label) => legacyCardioGroups.has(label) ? 'Cardio' : label))
+  return workoutLabels.filter((label) => active.has(label))
+}
+
 function fieldsFor(group) {
   return isCardioGroup(group) ? ['minutes', 'laps', 'distance'] : ['reps', 'weight']
 }
@@ -67,7 +72,7 @@ export default function workoutLog(store) {
       return workoutJson(200, {
         exercises,
         entries: entries.filter((entry) => entry.day === day),
-        labels: labelsByDay?.[day] ?? [],
+        labels: normalizeWorkoutLabels(labelsByDay?.[day]),
       })
     }
     const requestId = request.headers.get('Idempotency-Key')
@@ -101,7 +106,7 @@ export default function workoutLog(store) {
       }
       const labels = await update(body, (data) => {
         const labelsByDay = data.labelsByDay ??= {}
-        const active = new Set(labelsByDay[day])
+        const active = new Set(normalizeWorkoutLabels(labelsByDay[day]))
         if (selected) active.add(label)
         else active.delete(label)
         const labels = workoutLabels.filter((item) => active.has(item))
