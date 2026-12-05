@@ -1,5 +1,5 @@
 export const exerciseGroups = [
-  'Back', 'Biceps', 'Cardio', 'Chest', 'Forearms', 'Lower legs',
+  'Back', 'Biceps', 'Cardio', 'Chest', 'Core', 'Forearms', 'Lower legs',
   'Shoulders', 'Traps', 'Triceps', 'Upper legs',
 ]
 
